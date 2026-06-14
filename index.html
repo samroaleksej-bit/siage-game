@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Осада Крепости</title>
+<style>
+  :root {
+    --bg: #0d0a07;
+    --panel: #1a1208;
+    --panel2: #221a0e;
+    --border: #5a3a1a;
+    --gold: #c8a44a;
+    --gold2: #e8c870;
+    --red: #c03020;
+    --red2: #e05040;
+    --green: #3a7a30;
+    --green2: #5aaa48;
+    --blue: #2050a0;
+    --blue2: #4070c8;
+    --text: #d4b880;
+    --text2: #f0d8a0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Georgia', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #header {
+    background: linear-gradient(180deg, #0a0806 0%, var(--panel) 100%);
+    border-bottom: 2px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  #header h1 {
+    font-size: 1.6rem;
+    color: var(--gold2);
+    text-shadow: 0 0 20px rgba(200,164,74,0.5);
+    letter-spacing: 3px;
+  }
+
+  .phase-badge {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 14px;
+    font-size: 0.85rem;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+
+  #game {
+    display: grid;
+    grid-template-columns: 220px 1fr 320px;
+    grid-template-rows: auto 1fr;
+    gap: 10px;
+    padding: 10px;
+    max-width: 1600px;
+    margin: 0 auto;
+    height: calc(100vh - 62px);
+    overflow: hidden;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+  }
+
+  .panel-title {
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  #siege-status {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .stat-box {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 14px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+    color: var(--text2);
+    font-weight: bold;
+  }
+
+  .bar-wrap {
+    background: #0a0806;
+    border-radius: 3px;
+    height: 8px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  .bar-red   { background: linear-gradient(90deg, var(--red), var(--red2)); }
+  .bar-gold  { background: linear-gradient(90deg, #7a5a10, var(--gold)); }
+  .bar-green { background: linear-gradient(90deg, var(--green), var(--green2)); }
+  .bar-blue  { background: linear-gradient(90deg, var(--blue), var(--blue2)); }
+
+  /* Heroes */
+  .hero-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .hero-card:hover  { border-color: var(--gold); }
+  .hero-card.selected { border-color: var(--gold2); box-shadow: 0 0 8px rgba(200,164,74,0.3); }
+
+  .hero-name  { font-size: 0.95rem; color: var(--text2); margin-bottom: 3px; }
+  .hero-class { font-size: 0.72rem; color: var(--gold); letter-spacing: 1px; margin-bottom: 8px; }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    font-size: 0.7rem;
+    margin-bottom: 6px;
+  }
+
+  .stat-chip {
+    background: #0d0a07;
+    border: 1px solid #3a2a10;
+    border-radius: 3px;
+    padding: 2px 4px;
+    text-align: center;
+  }
+
+  .stat-chip span:first-child { color: #7a6030; font-size: 0.65rem; }
+  .stat-chip span:last-child  { color: var(--text2); }
+
+  .hp-text {
+    font-size: 0.7rem;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+
+  .hp-edit {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 5px;
+  }
+
+  .hp-adj {
+    background: #1a1008;
+    border: 1px solid #4a2a10;
+    border-radius: 3px;
+    color: var(--text);
+    font-family: Georgia, serif;
+    font-size: 0.7rem;
+    padding: 2px 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .hp-adj:hover { border-color: var(--gold); color: var(--gold2); background: #241808; }
+  .hp-adj.full  { color: var(--green2); border-color: var(--green); }
+  .hp-adj.full:hover { background: #0a1a08; }
+
+  .hp-val-input {
+    width: 46px;
+    background: var(--panel);
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    color: var(--gold2);
+    font-family: Georgia, serif;
+    font-size: 0.85rem;
+    font-weight: bold;
+    text-align: center;
+    padding: 1px 3px;
+    outline: none;
+  }
+  .hp-val-input:focus { border-color: var(--gold2); box-shadow: 0 0 5px rgba(200,164,74,0.3); }
+
+  /* Siege actions */
+  #actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .action-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: all 0.2s;
+    font-family: Georgia, serif;
+  }
+
+  .action-btn:hover:not(:disabled) { border-color: var(--gold); background: #2a1f0e; color: var(--text2); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .action-btn .action-name { font-size: 0.9rem; color: var(--text2); margin-bottom: 3px; }
+  .action-btn .action-stat { font-size: 0.7rem; color: var(--gold); letter-spacing: 1px; }
+  .action-btn .action-desc { font-size: 0.72rem; color: #8a7050; margin-top: 4px; line-height: 1.3; }
+  .action-btn .action-cost { font-size: 0.68rem; color: #c07830; margin-top: 3px; }
+
+  /* Dice input */
+  #dice-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0a0806;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+
+  #dice-row label { font-size: 0.82rem; color: var(--gold); white-space: nowrap; }
+
+  #dice-input {
+    width: 64px;
+    background: var(--panel2);
+    border: 2px solid var(--gold);
+    border-radius: 5px;
+    color: var(--gold2);
+    font-family: Georgia, serif;
+    font-size: 1.4rem;
+    font-weight: bold;
+    text-align: center;
+    padding: 2px 6px;
+    outline: none;
+  }
+
+  #dice-input:focus { border-color: var(--gold2); box-shadow: 0 0 8px rgba(200,164,74,0.4); }
+  #dice-input.crit  { border-color: #ffd700; color: #ffd700; }
+  #dice-input.fumble{ border-color: var(--red2); color: var(--red2); }
+
+  #dice-total {
+    font-size: 0.85rem;
+    color: var(--text);
+    flex: 1;
+    text-align: right;
+  }
+
+  /* Squad abilities */
+  #squad-section {
+    background: #0d0a06;
+    border: 1px solid #4a2a10;
+    border-radius: 5px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+
+  .squad-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.75rem;
+    color: var(--gold);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .squad-abilities {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .squad-btn {
+    background: #1a1008;
+    border: 1px solid #5a3010;
+    border-radius: 4px;
+    padding: 6px 8px;
+    cursor: pointer;
+    color: var(--text);
+    font-family: Georgia, serif;
+    text-align: left;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .squad-btn:hover:not(:disabled) { border-color: var(--gold); background: #241808; }
+  .squad-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .squad-btn.used {
+    opacity: 0.4;
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+
+  .squad-btn .sb-icon { font-size: 1.1rem; display: block; margin-bottom: 2px; }
+  .squad-btn .sb-name { font-size: 0.72rem; color: var(--text2); font-weight: bold; display: block; margin-bottom: 2px; }
+  .squad-btn .sb-eng  { font-size: 0.62rem; color: #6a5030; display: block; margin-bottom: 3px; }
+  .squad-btn .sb-desc { font-size: 0.65rem; color: #7a6040; line-height: 1.3; }
+  .squad-btn .sb-used { font-size: 0.65rem; color: var(--red2); margin-top: 3px; }
+
+  /* Active buff indicator */
+  #active-buffs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    min-height: 0;
+  }
+
+  .buff-chip {
+    background: #1a2a0a;
+    border: 1px solid var(--green2);
+    border-radius: 12px;
+    padding: 2px 10px;
+    font-size: 0.7rem;
+    color: var(--green2);
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn { from { opacity:0; transform:scale(0.8); } to { opacity:1; transform:scale(1); } }
+
+  /* Log */
+  #log {
+    background: #080604;
+    border: 1px solid #3a2a10;
+    border-radius: 5px;
+    height: 160px;
+    overflow-y: auto;
+    padding: 10px;
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  .log-entry  { margin-bottom: 4px; }
+  .log-action { color: var(--text); }
+  .log-roll   { color: var(--gold2); font-weight: bold; }
+  .log-success{ color: var(--green2); }
+  .log-fail   { color: var(--red2); }
+  .log-crit   { color: #ffd700; font-weight: bold; }
+  .log-fumble { color: #ff4444; font-weight: bold; }
+  .log-event  { color: #a080e0; }
+  .log-sep    { color: #3a2a10; margin: 4px 0; }
+  .log-encounter { color: #e0a040; font-weight: bold; }
+
+  /* Encounter notification */
+  #enc-notify {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.80);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #enc-notify.active { display: flex; }
+
+  #enc-card {
+    background: var(--panel);
+    border: 2px solid #7a4a1a;
+    border-radius: 8px;
+    width: min(560px, 95vw);
+    padding: 28px;
+  }
+
+  #enc-card h2 {
+    color: var(--gold2);
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  #enc-card.breakthrough {
+    border-color: var(--gold2);
+    box-shadow: 0 0 30px rgba(200,164,74,0.25), inset 0 0 40px rgba(200,164,74,0.04);
+  }
+
+  #enc-card.breakthrough h2 {
+    font-size: 1.5rem;
+    color: var(--gold2);
+    text-shadow: 0 0 16px rgba(200,164,74,0.6);
+    letter-spacing: 3px;
+  }
+
+  .breakthrough-badge {
+    display: inline-block;
+    background: linear-gradient(90deg, #3a2a00, #5a4010, #3a2a00);
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    padding: 3px 12px;
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    color: var(--gold2);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  #enc-card .enc-flavor {
+    color: var(--text);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+    font-style: italic;
+  }
+
+  .enc-enemies {
+    margin-bottom: 16px;
+  }
+
+  .enc-enemy-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 12px;
+    margin-bottom: 6px;
+    font-size: 0.82rem;
+  }
+
+  .enc-enemy-row .ee-icon { font-size: 1.2rem; }
+  .enc-enemy-row .ee-name { color: var(--text2); flex: 1; }
+  .enc-enemy-row .ee-stats { color: var(--gold); font-size: 0.72rem; }
+
+  .enc-note {
+    font-size: 0.78rem;
+    color: #7a6030;
+    margin-bottom: 16px;
+    background: #0d0a07;
+    border-radius: 4px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--gold);
+  }
+
+  .enc-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 18px;
+    cursor: pointer;
+    color: var(--text2);
+    font-family: Georgia, serif;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+
+  .btn:hover:not(:disabled) { border-color: var(--gold); background: #2a1f0e; }
+
+  .btn-win  { border-color: var(--green2); color: var(--green2); }
+  .btn-win:hover { background: #0a2008; }
+
+  .btn-lose { border-color: var(--red2); color: var(--red2); }
+  .btn-lose:hover { background: #200808; }
+
+  .btn-primary { background: #3a2a0a; border-color: var(--gold); color: var(--gold2); }
+  .btn-primary:hover:not(:disabled) { background: #4a3510; box-shadow: 0 0 8px rgba(200,164,74,0.3); }
+
+  /* Phase dots */
+  .phase-indicator { display: flex; gap: 4px; margin-bottom: 10px; }
+  .phase-dot { flex: 1; height: 4px; border-radius: 2px; background: #2a1a08; transition: background 0.3s; }
+  .phase-dot.done    { background: var(--green); }
+  .phase-dot.current { background: var(--gold2); }
+
+  /* Right panel */
+  .event-item {
+    background: var(--panel2);
+    border-left: 3px solid var(--border);
+    padding: 6px 10px;
+    margin-bottom: 6px;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.78rem;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .event-item.danger  { border-left-color: var(--red2); }
+  .event-item.good    { border-left-color: var(--green2); }
+  .event-item.neutral { border-left-color: var(--gold); }
+
+  .res-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid #1a1208;
+    font-size: 0.82rem;
+  }
+
+  .res-label { color: #8a7050; }
+  .res-val   { color: var(--text2); font-weight: bold; }
+
+  .section-sub {
+    font-size: 0.7rem;
+    color: #5a4030;
+    margin-top: -6px;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+
+  /* End turn area */
+  #end-turn-area {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  #turn-info { font-size: 0.78rem; color: #7a6030; flex: 1; }
+
+  /* Game over */
+  #game-over {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.92);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  #game-over.active { display: flex; }
+
+  #game-over h2 {
+    font-size: 3rem;
+    color: var(--gold2);
+    text-shadow: 0 0 30px rgba(200,164,74,0.7);
+    margin-bottom: 16px;
+    letter-spacing: 4px;
+  }
+
+  #game-over p { font-size: 1.1rem; color: var(--text); margin-bottom: 24px; max-width: 500px; }
+
+  /* ── Panel scroll ── */
+  .left-panel, .right-panel {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .map-panel {
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Interactive Map ── */
+  #map-container {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #city-map {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    filter: brightness(0.88) saturate(0.85);
+  }
+  .zone-node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    z-index: 10;
+  }
+  .zone-ring {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid #5a4020;
+    background: rgba(10,8,6,0.75);
+    transition: all 0.2s;
+  }
+  .zone-node:hover .zone-ring { transform: scale(1.1); }
+  .zone-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -65%);
+    font-size: 1.4rem;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .zone-label {
+    font-size: 0.62rem;
+    color: #c0a050;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-shadow: 0 1px 4px #000, 0 0 10px #000;
+    white-space: nowrap;
+    pointer-events: none;
+    font-weight: bold;
+  }
+
+  /* Zone states */
+  .zone-node.locked  .zone-ring { border-color: #3a2a10; background: rgba(5,4,3,0.75); }
+  .zone-node.locked  .zone-icon { filter: grayscale(1) opacity(0.4); }
+  .zone-node.locked  .zone-label { color: #4a3820; }
+
+  .zone-node.available .zone-ring {
+    border-color: var(--gold);
+    background: rgba(90,60,10,0.7);
+    box-shadow: 0 0 10px rgba(200,164,74,0.5);
+    animation: zonePulse 1.8s ease-in-out infinite;
+  }
+  @keyframes zonePulse {
+    0%,100% { box-shadow: 0 0 8px rgba(200,164,74,0.4); }
+    50%      { box-shadow: 0 0 18px rgba(200,164,74,0.8); }
+  }
+
+  .zone-node.active .zone-ring {
+    border-color: var(--red2);
+    background: rgba(100,20,10,0.75);
+    box-shadow: 0 0 14px rgba(220,60,40,0.6);
+    animation: zoneBattle 1s ease-in-out infinite;
+  }
+  @keyframes zoneBattle {
+    0%,100% { box-shadow: 0 0 10px rgba(220,60,40,0.5); }
+    50%      { box-shadow: 0 0 22px rgba(220,60,40,0.9); }
+  }
+
+  .zone-node.cleared .zone-ring {
+    border-color: var(--green2);
+    background: rgba(10,50,10,0.7);
+    box-shadow: 0 0 8px rgba(90,170,72,0.4);
+  }
+
+  .zone-node.selected .zone-ring {
+    outline: 2px solid var(--gold2);
+    outline-offset: 2px;
+  }
+
+  /* Zone info card */
+  #zone-info-card {
+    flex-shrink: 0;
+    background: rgba(10,8,6,0.92);
+    border-top: 1px solid var(--border);
+  }
+  .zone-info {
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    animation: fadeIn 0.2s ease;
+  }
+  .zone-info-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+    color: var(--text2);
+    font-weight: bold;
+  }
+  .zone-info-status {
+    font-size: 0.68rem;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: auto;
+  }
+  .zone-info-status.locked    { background:#1a1008; color:#5a4020; border:1px solid #3a2010; }
+  .zone-info-status.available { background:#1a1408; color:var(--gold); border:1px solid var(--gold); }
+  .zone-info-status.active    { background:#200808; color:var(--red2); border:1px solid var(--red2); }
+  .zone-info-status.cleared   { background:#081408; color:var(--green2); border:1px solid var(--green2); }
+  .zone-info-flavor {
+    color: #8a7050;
+    line-height: 1.5;
+    font-style: italic;
+    margin-bottom: 6px;
+  }
+  .zone-info-req {
+    font-size: 0.7rem;
+    color: #6a5030;
+  }
+
+  /* ── Event Toast ── */
+  #event-toast {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.72);
+    z-index: 250;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 70px;
+  }
+  #event-toast.active { display: flex; animation: toastFadeIn 0.3s ease; }
+  @keyframes toastFadeIn { from { opacity:0; } to { opacity:1; } }
+
+  #event-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: min(520px, 95vw);
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    animation: toastSlideDown 0.35s cubic-bezier(0.34,1.2,0.64,1);
+  }
+  @keyframes toastSlideDown { from { transform:translateY(-30px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+  #event-card.ev-good    { border-color: var(--green2); }
+  #event-card.ev-danger  { border-color: var(--red2); }
+  #event-card.ev-neutral { border-color: var(--gold); }
+
+  .ev-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ev-header.ev-good    { background: linear-gradient(90deg, rgba(58,122,48,0.25), transparent); }
+  .ev-header.ev-danger  { background: linear-gradient(90deg, rgba(192,48,32,0.25), transparent); }
+  .ev-header.ev-neutral { background: linear-gradient(90deg, rgba(90,60,16,0.25), transparent); }
+
+  .ev-big-icon { font-size: 2rem; line-height: 1; }
+
+  .ev-meta { flex: 1; }
+  .ev-turn-label {
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .ev-good    .ev-turn-label { color: var(--green2); }
+  .ev-danger  .ev-turn-label { color: var(--red2); }
+  .ev-neutral .ev-turn-label { color: var(--gold); }
+
+  .ev-title {
+    font-size: 1.15rem;
+    color: var(--text2);
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  .ev-body { padding: 14px 18px; }
+
+  .ev-flavor {
+    font-size: 0.85rem;
+    color: var(--text);
+    line-height: 1.65;
+    margin-bottom: 12px;
+    font-style: italic;
+  }
+
+  .ev-effect-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #0a0806;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    font-size: 0.82rem;
+  }
+  .ev-effect-label { color: #6a5030; font-size: 0.7rem; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+  .ev-effect-val { color: var(--text2); font-weight: bold; }
+  .ev-good   .ev-effect-val { color: var(--green2); }
+  .ev-danger .ev-effect-val { color: var(--red2); }
+
+  .ev-dismiss {
+    width: 100%;
+    background: var(--panel2);
+    border: none;
+    border-top: 1px solid var(--border);
+    padding: 11px;
+    color: var(--gold);
+    font-family: Georgia, serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .ev-dismiss:hover { background: #2a1f0e; color: var(--gold2); }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #0a0806; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    #game { grid-template-columns: 1fr; }
+    #siege-status { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>⚔ ОСАДА КРЕПОСТИ</h1>
+  <div class="phase-badge">ФАЗА ОСАДЫ</div>
+</div>
+
+<div id="game">
+
+  <!-- TOP BAR -->
+  <div id="siege-status">
+    <div class="stat-box">
+      <div class="stat-label">Прогресс осады</div>
+      <div class="stat-value" id="siege-progress-val">0%</div>
+      <div class="bar-wrap"><div class="bar-fill bar-gold" id="siege-bar" style="width:0%"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Стены / Гарнизон</div>
+      <div class="stat-value" id="defense-val">100</div>
+      <div class="bar-wrap"><div class="bar-fill bar-red" id="defense-bar" style="width:100%"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Мораль отряда</div>
+      <div class="stat-value" id="morale-val">80</div>
+      <div class="bar-wrap"><div class="bar-fill bar-green" id="morale-bar" style="width:80%"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ход / Ресурсы</div>
+      <div class="stat-value" id="turn-val">1</div>
+      <div class="bar-wrap"><div class="bar-fill bar-blue" id="res-bar" style="width:100%"></div></div>
+    </div>
+  </div>
+
+  <!-- LEFT: Heroes -->
+  <div class="panel left-panel">
+    <div class="panel-title">Герои</div>
+    <div id="heroes-list"></div>
+    <div style="margin-top:10px">
+      <div class="panel-title">Ресурсы</div>
+      <div id="resources-list"></div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="panel-title">События</div>
+      <div id="events-list"></div>
+    </div>
+  </div>
+
+  <!-- CENTER: MAP -->
+  <div class="panel map-panel">
+    <div id="map-container">
+      <img id="city-map" src="map.png" alt="Город людоящеров">
+      <div class="zone-node" id="zone-3" onclick="selectZone(3)" style="left:49%;top:11%">
+        <div class="zone-ring"></div>
+        <div class="zone-icon">👑</div>
+        <div class="zone-label">Площадь</div>
+      </div>
+      <div class="zone-node" id="zone-2" onclick="selectZone(2)" style="left:49%;top:35%">
+        <div class="zone-ring"></div>
+        <div class="zone-icon">⚔</div>
+        <div class="zone-label">Казармы</div>
+      </div>
+      <div class="zone-node" id="zone-1" onclick="selectZone(1)" style="left:49%;top:60%">
+        <div class="zone-ring"></div>
+        <div class="zone-icon">🏘</div>
+        <div class="zone-label">Район</div>
+      </div>
+      <div class="zone-node" id="zone-0" onclick="selectZone(0)" style="left:49%;top:84%">
+        <div class="zone-ring"></div>
+        <div class="zone-icon">🏰</div>
+        <div class="zone-label">Ворота</div>
+      </div>
+    </div>
+    <div id="zone-info-card"></div>
+  </div>
+
+  <!-- RIGHT: Actions + Dice + Log -->
+  <div class="panel right-panel">
+    <div class="panel-title">Действия осады</div>
+    <div class="phase-indicator" id="phase-dots"></div>
+    <div id="active-buffs"></div>
+
+    <div id="squad-section" style="display:none">
+      <div class="squad-header">
+        <span id="squad-icon"></span>
+        <span id="squad-name"></span>
+        <span style="color:#5a4030;margin-left:auto;font-size:0.68rem">1 за ход</span>
+      </div>
+      <div class="squad-abilities" id="squad-abilities"></div>
+    </div>
+
+    <div id="dice-row">
+      <label>🎲 d20:</label>
+      <input id="dice-input" type="number" min="1" max="20" placeholder="—" oninput="updateDicePreview()">
+      <div id="dice-total">Выбери героя и введи бросок</div>
+    </div>
+
+    <div id="actions-grid"></div>
+
+    <div class="panel-title" style="margin-top:10px">Журнал</div>
+    <div id="log"></div>
+
+    <div id="end-turn-area">
+      <div id="turn-info"></div>
+      <button class="btn btn-primary" id="end-turn-btn" onclick="endTurn()">Конец хода →</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- EVENT TOAST — начало хода -->
+<div id="event-toast">
+  <div id="event-card">
+    <div class="ev-header" id="ev-header">
+      <div class="ev-big-icon" id="ev-icon"></div>
+      <div class="ev-meta">
+        <div class="ev-turn-label" id="ev-turn-label"></div>
+        <div class="ev-title" id="ev-title"></div>
+      </div>
+    </div>
+    <div class="ev-body">
+      <div class="ev-flavor" id="ev-flavor"></div>
+      <div class="ev-effect-row" id="ev-effect-row">
+        <span class="ev-effect-label">Эффект</span>
+        <span class="ev-effect-val" id="ev-effect"></span>
+      </div>
+    </div>
+    <button class="ev-dismiss" onclick="dismissEventToast()">Принято — начать ход →</button>
+  </div>
+</div>
+
+<!-- ENCOUNTER CARD (no combat — just info + outcome buttons) -->
+<div id="enc-notify">
+  <div id="enc-card">
+    <h2 id="enc-title">⚔ Энкаунтер</h2>
+    <div class="enc-flavor" id="enc-flavor"></div>
+    <div class="enc-note" id="enc-note">Проведи этот бой в Foundry, затем укажи исход.</div>
+    <div class="enc-buttons">
+      <button class="btn btn-win"  onclick="state.pendingBreakthrough ? resolveBreakthrough(true)  : resolveEncounter(true)">✅ Победа</button>
+      <button class="btn btn-lose" onclick="state.pendingBreakthrough ? resolveBreakthrough(false) : resolveEncounter(false)">💀 Поражение</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="game-over">
+  <h2 id="go-title">ПОБЕДА!</h2>
+  <p  id="go-text">Крепость пала.</p>
+  <button class="btn btn-primary" onclick="location.reload()">Новая кампания</button>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────
+
+const HEROES = [
+  {
+    id:0, name:"Мичайо", class:"Паладин 15", icon:"✨",
+    str:1, dex:4, con:2, int:0, wis:0, cha:5, maxHp:124, hp:124, ac:16,
+    squad: { name:"Самураи", icon:"⛩" },
+    abilities: [
+      { id:"bless",    name:"Благословение",      icon:"✝",  eng:"Bless",           desc:"Самураи атакуют с преимуществом. +4 к следующему осадному броску.",             effect:"diceBonus", value:4  },
+      { id:"mantle",   name:"Мантия крестоносца", icon:"⚔",  eng:"Crusader's Mantle",desc:"Самураи наносят священный урон. Оборона города −8.",                            effect:"defDmg",    value:8  },
+      { id:"heroism",  name:"Героизм",            icon:"🔱", eng:"Heroism",          desc:"Самураи воодушевлены и бесстрашны. Мораль отряда +15.",                         effect:"morale",    value:15 },
+    ]
+  },
+  {
+    id:1, name:"Кайрон", class:"Паладин 15", icon:"⚔",
+    str:4, dex:0, con:2, int:-1, wis:1, cha:3, maxHp:102, hp:102, ac:24,
+    squad: { name:"Тифлинги Балора", icon:"😈" },
+    abilities: [
+      { id:"darkness",  name:"Тьма",              icon:"🌑", eng:"Darkness",       desc:"Тифлинги окутывают зону тьмой. Оборона −8, энкаунтер в этот ход невозможен.",   effect:"darknessCombo" },
+      { id:"hellish",   name:"Адское воздаяние",  icon:"🔥", eng:"Hellish Rebuke", desc:"Тифлинги жгут огнём врагов у ворот. Оборона −6.",                                effect:"defDmg",    value:6  },
+      { id:"animate",   name:"Армия мёртвых",     icon:"💀", eng:"Animate Dead",   desc:"Орда нежити штурмует стены. Прогресс осады +6% без затрат ресурсов.",            effect:"freeProg",  value:6  },
+    ]
+  },
+  {
+    id:2, name:"Пинки Рози", class:"Бард 13", icon:"🎶",
+    str:0, dex:3, con:4, int:1, wis:3, cha:5, maxHp:132, hp:132, ac:18,
+    squad: { name:"Моховички", icon:"🍄" },
+    abilities: [
+      { id:"silvery",  name:"Серебряные осколки", icon:"✨", eng:"Silvery Barbs",      desc:"Переброс! Можно повторить последнее неудачное действие с тем же броском.",      effect:"reroll"                },
+      { id:"lucky",    name:"Удача",              icon:"🍀", eng:"Lucky",              desc:"Следующий бросок: +5 к результату.",                                            effect:"diceBonus", value:5  },
+      { id:"telepathy",name:"Телепатическая связь",icon:"🔗",eng:"Telepathic Bond",   desc:"Моховички координируют следующего героя. Тот получает +4 к броску.",            effect:"nextBonus", value:4  },
+    ]
+  },
+  {
+    id:3, name:"Фина", class:"Боец 9 / Варвар 6", icon:"🪓",
+    str:5, dex:2, con:2, int:-1, wis:1, cha:1, maxHp:116, hp:116, ac:20,
+    squad: { name:"Элементали", icon:"🌪" },
+    abilities: [
+      { id:"rage",    name:"Ярость",            icon:"😤", eng:"Rage",           desc:"Элементали впадают в ярость. +4 к следующему осадному броску.",                    effect:"diceBonus", value:4  },
+      { id:"burning", name:"Огненные руки",     icon:"🔥", eng:"Burning Hands",  desc:"Элементали поджигают ворота. Оборона −8.",                                         effect:"defDmg",    value:8  },
+      { id:"flame",   name:"Живой огонь",       icon:"🕯", eng:"Produce Flame",  desc:"Элементали освещают поле боя. В этот ход нет случайных энкаунтеров.",              effect:"noEnc"               },
+    ]
+  },
+];
+
+const SIEGE_ACTIONS = [
+  {
+    id:"storm", name:"Штурм ворот", icon:"🏰",
+    statKey:"str", dc:15, cost:2,
+    desc:"Прямой удар по воротам. Высокий урон по обороне при успехе.",
+    progSuccess:12, progFail:2, defSuccess:16, defFail:2, moraleCost:5, encChance:0.35, encType:"sortie"
+  },
+  {
+    id:"sabotage", name:"Диверсия в тылу", icon:"🗡",
+    statKey:"dex", dc:13, cost:1,
+    desc:"Лазутчик проникает и поджигает склады. Снижает гарнизон.",
+    progSuccess:8, progFail:0, defSuccess:12, defFail:0, moraleCost:0, encChance:0.3, encType:"ambush"
+  },
+  {
+    id:"artillery", name:"Артиллерийский обстрел", icon:"💥",
+    statKey:"int", dc:13, cost:2,
+    desc:"Катапульты бьют по стенам. Не требует героя у стен.",
+    progSuccess:10, progFail:3, defSuccess:18, defFail:5, moraleCost:0, encChance:0.15, encType:"sortie"
+  },
+  {
+    id:"tunnel", name:"Подкоп", icon:"⛏",
+    statKey:"int", dc:16, cost:2,
+    desc:"Долгая операция. При успехе — обваливает участок стены.",
+    progSuccess:18, progFail:4, defSuccess:24, defFail:5, moraleCost:0, encChance:0.2, encType:"ambush"
+  },
+  {
+    id:"parley", name:"Переговоры", icon:"🏳",
+    statKey:"cha", dc:17, cost:0,
+    desc:"Попытка убедить защитников сдаться. Рискованно, но без крови.",
+    progSuccess:22, progFail:-5, defSuccess:28, defFail:0, moraleCost:0, encChance:0.2, encType:"parley"
+  },
+  {
+    id:"rally", name:"Воодушевить войска", icon:"🔱",
+    statKey:"cha", dc:11, cost:0,
+    desc:"Восстановить мораль отряда. Без урона стенам.",
+    progSuccess:3, progFail:0, defSuccess:0, defFail:0, moraleCost:0, moraleGain:18, encChance:0
+  },
+  {
+    id:"medic", name:"Лечение отряда", icon:"💊",
+    statKey:"wis", dc:10, cost:1,
+    desc:"Лечит всех живых героев на 8 КЗ (14 при крите).",
+    progSuccess:0, progFail:0, defSuccess:0, defFail:0, moraleCost:0, encChance:0, isHeal:true
+  },
+  {
+    id:"scout", name:"Разведка", icon:"🔭",
+    statKey:"wis", dc:11, cost:0,
+    desc:"Выявить слабые места обороны. Даёт +3 к следующей проверке.",
+    progSuccess:2, progFail:0, defSuccess:0, defFail:0, moraleCost:0, encChance:0.1, encType:"ambush", isScout:true
+  },
+];
+
+const STAT_NAMES = { str:"СИЛ", dex:"ЛОВ", con:"ТЕЛ", int:"ИНТ", wis:"МУД", cha:"ХАР" };
+
+// Encounters: показываются в карточке, бой проводится в Foundry
+const ENCOUNTERS = {
+  sortie: [
+    {
+      title:"Вылазка гарнизона",
+      flavor:"Ворота распахиваются — отряд защитников вырывается наружу и атакует ваши позиции.",
+      enemies:[ {icon:"🛡", name:"Страж ворот", cr:"1/2", count:2}, {icon:"🏹", name:"Арбалетчик", cr:"1/4", count:1} ],
+      defWin:8, moraleWin:5, moraleLose:15
+    },
+    {
+      title:"Капитан на стенах",
+      flavor:"Сам капитан гарнизона ведёт контратаку. Его смерть подорвёт боевой дух защитников.",
+      enemies:[ {icon:"⚔", name:"Капитан гарнизона", cr:"3", count:1}, {icon:"🛡", name:"Страж", cr:"1/2", count:1} ],
+      defWin:15, moraleWin:10, moraleLose:20
+    },
+  ],
+  ambush: [
+    {
+      title:"Засада в переулках",
+      flavor:"Городская стража устроила засаду на лазутчика вдали от лагеря.",
+      enemies:[ {icon:"🛡", name:"Страж", cr:"1/2", count:1}, {icon:"🏹", name:"Арбалетчик", cr:"1/4", count:2} ],
+      defWin:5, moraleWin:5, moraleLose:10
+    },
+    {
+      title:"Охотники на магов",
+      flavor:"Военные маги города вышли на охоту за чародеем отряда.",
+      enemies:[ {icon:"🔮", name:"Военный маг", cr:"2", count:1}, {icon:"🏹", name:"Арбалетчик", cr:"1/4", count:1} ],
+      defWin:6, moraleWin:5, moraleLose:12
+    },
+  ],
+  parley: [
+    {
+      title:"Переговоры сорваны",
+      flavor:"Парламентёра схватили. Нужно отбить его, прежде чем его уведут в крепость.",
+      enemies:[ {icon:"🛡", name:"Страж", cr:"1/2", count:2}, {icon:"⚔", name:"Капитан", cr:"3", count:1} ],
+      defWin:0, moraleWin:5, moraleLose:20
+    },
+  ],
+};
+
+const OBJECTIVES = [
+  { text:"Прорвать внешнюю оборону",  req:25,  done:false },
+  { text:"Зачистить жилой район",      req:50,  done:false },
+  { text:"Захватить казармы",          req:75,  done:false },
+  { text:"Взять городскую площадь",    req:100, done:false },
+];
+
+// Прорывы — ключевые боевые точки по порогам прогресса
+const BREAKTHROUGHS = [
+  {
+    milestone: 25,
+    location:  "Штурм ворот",
+    icon:      "🏰",
+    flavor:    "Отряд прорывается сквозь главные ворота. Тяжёлые дубовые створки рушатся под ударами — но за ними стоит живой щит из стражников.",
+    enemies: [
+      { icon:"🛡", name:"Страж ворот",    cr:"1/2", count:4 },
+      { icon:"🏹", name:"Арбалетчик",     cr:"1/4", count:2 },
+      { icon:"⚔",  name:"Лейтенант",      cr:"2",   count:1 },
+    ],
+    defWin:15, moraleWin:10, moraleLose:20,
+    bonusText: "Ворота взяты! Путь в город открыт.",
+  },
+  {
+    milestone: 50,
+    location:  "Жилой район",
+    icon:      "🏘",
+    flavor:    "Улочки жилого квартала становятся полем боя. Ополченцы прячутся за баррикадами из телег и бочек — каждый угол может скрывать врага.",
+    enemies: [
+      { icon:"🪓", name:"Ополченец",       cr:"1/4", count:5 },
+      { icon:"🏹", name:"Городской лучник",cr:"1/2", count:2 },
+      { icon:"🛡", name:"Городской страж", cr:"1",   count:2 },
+    ],
+    defWin:12, moraleWin:12, moraleLose:18,
+    bonusText: "Район зачищен. Жители в панике разбегаются.",
+  },
+  {
+    milestone: 75,
+    location:  "Казармы",
+    icon:      "⚔",
+    flavor:    "Казармы — сердце военной мощи города. Элитные солдаты уже в строю. Это самый жестокий бой во всей осаде.",
+    enemies: [
+      { icon:"🗡", name:"Ветеран гарнизона", cr:"3",  count:3 },
+      { icon:"🛡", name:"Рыцарь-защитник",   cr:"5",  count:1 },
+      { icon:"🔮", name:"Военный жрец",       cr:"4",  count:1 },
+    ],
+    defWin:20, moraleWin:15, moraleLose:25,
+    bonusText: "Казармы пали! Город лишился своей главной силы.",
+  },
+  {
+    milestone: 100,
+    location:  "Городская площадь",
+    icon:      "👑",
+    flavor:    "Финальный бой. Сам комендант Железнодола с личной охраной занял городскую площадь. Победа здесь решает всё.",
+    enemies: [
+      { icon:"👑", name:"Комендант Брандор",  cr:"9",  count:1 },
+      { icon:"🗡", name:"Телохранитель",       cr:"5",  count:2 },
+      { icon:"🔮", name:"Придворный маг",      cr:"7",  count:1 },
+      { icon:"🛡", name:"Элитный страж",       cr:"3",  count:4 },
+    ],
+    defWin:40, moraleWin:30, moraleLose:30,
+    bonusText: "Комендант повержен. Железнодол сдался!",
+    isFinal: true,
+  },
+];
+
+// ─────────────────────────────────────────
+// TURN EVENTS — одно событие в начале каждого хода
+// type: "good" | "danger" | "neutral"
+// fn(state, triggerEncounter) — эффект
+// ─────────────────────────────────────────
+const TURN_EVENTS = [
+  // ══ УДАЧА ══
+  {
+    icon:"🎺", type:"good",
+    title:"Боевой марш",
+    flavor:"На рассвете трубачи отряда сыграли старинный боевой марш. Солдаты воспрянули духом, вспоминая победы прошлых походов — сегодня им благоволит судьба.",
+    effect:"Мораль +15",
+    fn: s => { s.morale = Math.min(100, s.morale + 15); }
+  },
+  {
+    icon:"🐎", type:"good",
+    title:"Обоз с провиантом",
+    flavor:"По ночной дороге прибыл долгожданный обоз. Лошади нагружены камнями для катапульт, бочками с маслом и мешками с зерном. Запасы пополнены.",
+    effect:"Ресурсы +4",
+    fn: s => { s.resources = Math.min(12, s.resources + 4); }
+  },
+  {
+    icon:"🗝", type:"good",
+    title:"Перебежчик из гарнизона",
+    flavor:"С белым флагом к лагерю вышел усталый стражник. За кружку вина он рассказал о трещине в северной стене — о которой знают лишь несколько человек внутри.",
+    effect:"Оборона −12, +3 к следующему броску",
+    fn: s => { s.defense = Math.max(0, s.defense - 12); s.scoutBonus = true; }
+  },
+  {
+    icon:"🌅", type:"good",
+    title:"Знамение богов",
+    flavor:"На восходе небо окрасилось в золото — точь-в-точь цвета знамени отряда. Жрецы объявили это добрым предзнаменованием. В такой день боги не отворачиваются от смелых.",
+    effect:"Мораль +10, +2 к броскам в этот ход",
+    fn: s => { s.morale = Math.min(100, s.morale + 10); s.buff.diceBonus += 2; }
+  },
+  {
+    icon:"💌", type:"good",
+    title:"Весть от союзников",
+    flavor:"Голубь доставил зашифрованное послание. Союзные войска в трёх днях марша — весть об этом воодушевила даже самых измотанных бойцов.",
+    effect:"Ресурсы +3, Мораль +8",
+    fn: s => { s.resources = Math.min(12, s.resources + 3); s.morale = Math.min(100, s.morale + 8); }
+  },
+  {
+    icon:"🔥", type:"good",
+    title:"Пожар в арсенале врага",
+    flavor:"Столб чёрного дыма поднялся над стенами — внутри что-то горит. Гарнизон мечется в панике, крики слышны даже здесь. Похоже, кто-то сделал часть работы за вас.",
+    effect:"Оборона −15",
+    fn: s => { s.defense = Math.max(0, s.defense - 15); }
+  },
+  {
+    icon:"🛤", type:"good",
+    title:"Тайный лаз найден",
+    flavor:"Один из разведчиков вернулся взволнованный: он нашёл старый сточный канал под восточной стеной. Узкий, вонючий — но проходимый. Это меняет расстановку сил.",
+    effect:"Прогресс осады +8%",
+    fn: s => { const p = s.progress; s.progress = Math.min(100, s.progress + 8); checkBreakthroughs(p); }
+  },
+
+  // ══ БЕДЫ ══
+  {
+    icon:"💀", type:"danger",
+    title:"Моровая хворь",
+    flavor:"Лекарь обходит палатки с мрачным видом. Дурная вода или ночной холод — к утру половина отряда кашляет и жалуется на жар. Герои держатся, но и они не железные.",
+    effect:"Все герои −8 КЗ",
+    fn: s => { s.heroes.forEach(h => { if(h.hp > 0) h.hp = Math.max(1, h.hp - 8); }); }
+  },
+  {
+    icon:"🛡", type:"danger",
+    title:"Вражеское подкрепление",
+    flavor:"Под покровом ночи к городу прибыл отряд в чёрных плащах без опознавательных знаков. Утром стены стали заметно многолюднее — гарнизон пополнен свежими силами.",
+    effect:"Оборона +15",
+    fn: s => { s.defense = Math.min(150, s.defense + 15); }
+  },
+  {
+    icon:"😤", type:"danger",
+    title:"Провокатор в лагере",
+    flavor:"Кто-то пустил слух, что поход обречён — мол, крепость заговорена и стрелы сами меняют курс. К утру у костров шептались о проклятии. Боевой дух упал.",
+    effect:"Мораль −15",
+    fn: s => { s.morale = Math.max(0, s.morale - 15); }
+  },
+  {
+    icon:"⚙", type:"danger",
+    title:"Катапульта разрушена",
+    flavor:"Ночью что-то лопнуло с громким треском. Главная катапульта дала трещину — либо брак в дереве, либо чья-то диверсия. Ремонт требует материалов и времени.",
+    effect:"Ресурсы −3",
+    fn: s => { s.resources = Math.max(0, s.resources - 3); }
+  },
+  {
+    icon:"🗡", type:"danger",
+    title:"Шпион в рядах",
+    flavor:"Дозорный поймал человека, зарисовывавшего расположение катапульт. Он молчит под допросом, но чертежи могли уйти в крепость. Разведданные скомпрометированы.",
+    effect:"Мораль −10, разведка сброшена",
+    fn: s => { s.morale = Math.max(0, s.morale - 10); s.scoutBonus = false; }
+  },
+  {
+    icon:"⚔", type:"danger",
+    title:"Ночной рейд",
+    flavor:"На рассвете дозорный поднял тревогу: конный отряд несётся из городских ворот прямо к лагерю. Они хотят уничтожить осадные орудия — нужно их остановить.",
+    effect:"Немедленный энкаунтер!",
+    fn: (s, enc) => { enc("sortie"); }
+  },
+
+  // ══ НЕЙТРАЛЬНЫЕ ══
+  {
+    icon:"🌫", type:"neutral",
+    title:"Густой туман",
+    flavor:"Долина укрылась плотным молочным туманом. Видимость — пять шагов. Это мешает точности прицела, зато враги тоже не рискнут соваться наружу без крайней нужды.",
+    effect:"Нет энкаунтеров в этот ход, −1 к броскам",
+    fn: s => { s.buff.noEnc = true; s.buff.diceBonus = (s.buff.diceBonus || 0) - 1; }
+  },
+  {
+    icon:"📜", type:"neutral",
+    title:"Карта старого квартала",
+    flavor:"Местный торговец принёс пожелтевшую карту с карандашными пометками. «Здесь был чёрный ход», — сказал он, указывая дрожащим пальцем на неприметную закорючку у южной стены.",
+    effect:"+3 к следующему броску",
+    fn: s => { s.scoutBonus = true; }
+  },
+  {
+    icon:"🌧", type:"neutral",
+    title:"Проливной дождь",
+    flavor:"Небо разверзлось — потоки воды заливают лагерь, намачивают тетивы луков и размывают тропинки. Боевой запал слегка угасает, но и враги не любят воевать под ливнем.",
+    effect:"Ресурсы −1, нет энкаунтеров в этот ход",
+    fn: s => { s.resources = Math.max(0, s.resources - 1); s.buff.noEnc = true; }
+  },
+  {
+    icon:"⚡", type:"neutral",
+    title:"Удар молнии в башню",
+    flavor:"Небо расколол удар грома. Сторожевая башня у западных ворот задымилась — попала молния. Пожар быстро потушили, но лучники с неё сошли и сейчас прячутся.",
+    effect:"Оборона −8",
+    fn: s => { s.defense = Math.max(0, s.defense - 8); }
+  },
+  {
+    icon:"🎵", type:"neutral",
+    title:"Баллада у костров",
+    flavor:"Кто-то запел старую военную балладу — протяжную и горькую. Слова разнеслись по лагерю тихими голосами. Через час её пел уже весь отряд. Странно, как песня лечит усталость.",
+    effect:"Мораль +12",
+    fn: s => { s.morale = Math.min(100, s.morale + 12); }
+  },
+  {
+    icon:"🏳", type:"neutral",
+    title:"Слухи о капитуляции",
+    flavor:"По городу поползли слухи, что комендант рассматривает условия. Возможно, дезинформация — но и сами защитники слышат эти разговоры. Их уверенность начинает давать трещину.",
+    effect:"Мораль +5, Прогресс +3%",
+    fn: s => { s.morale = Math.min(100, s.morale + 5); const p = s.progress; s.progress = Math.min(100, s.progress + 3); checkBreakthroughs(p); }
+  },
+];
+
+// ─────────────────────────────────────────
+// ZONES (карта)
+// ─────────────────────────────────────────
+const ZONES = [
+  {
+    idx: 0, name: "Штурм ворот", icon: "🏰", milestone: 25,
+    flavor: "Чудовищные ворота в форме черепа. За ними — первый рубеж обороны. Стражи людоящеров держат позиции у самого входа.",
+    flavors: {
+      locked:    "Ворота ещё не атакованы. Стражи спокойны.",
+      available: "Отряд у стен. Момент для атаки!",
+      active:    "БОЙ ИДЁТ! Прорыв через ворота.",
+      cleared:   "Ворота пали. Путь в город открыт.",
+    }
+  },
+  {
+    idx: 1, name: "Жилой район", icon: "🏘", milestone: 50,
+    flavor: "Лабиринт куполообразных нор и узких троп. Ополченцы прячутся за каждым углом.",
+    flavors: {
+      locked:    "Жители ещё не знают, что враг у порога.",
+      available: "Улицы затихли. Ополчение готовится.",
+      active:    "БОЙ ИДЁТ! Зачистка квартала.",
+      cleared:   "Район зачищен. Жители разбежались.",
+    }
+  },
+  {
+    idx: 2, name: "Казармы", icon: "⚔", milestone: 75,
+    flavor: "Главная военная сила города. Ветераны-людоящеры и боевые звери держат укреплённый периметр.",
+    flavors: {
+      locked:    "Солдаты ждут приказа в казармах.",
+      available: "Гарнизон поднят по тревоге.",
+      active:    "БОЙ ИДЁТ! Штурм казарм.",
+      cleared:   "Казармы захвачены. Гарнизон разбит.",
+    }
+  },
+  {
+    idx: 3, name: "Городская площадь", icon: "👑", milestone: 100,
+    flavor: "Зиккурат со змеиным идолом. Здесь восседает Комендант Брандор. Финальный бой решает всё.",
+    flavors: {
+      locked:    "Комендант ждёт исхода на своём троне.",
+      available: "Брандор занял оборону у зиккурата.",
+      active:    "ФИНАЛЬНЫЙ БОЙ! Зиккурат атакован.",
+      cleared:   "Железнодол пал. Осада завершена.",
+    }
+  },
+];
+
+function getZoneState(zone) {
+  const bt = BREAKTHROUGHS.find(b => b.milestone === zone.milestone);
+  if (state.pendingBreakthrough && state.pendingBreakthrough.milestone === zone.milestone) return "active";
+  if (state.breakthroughsDone[zone.milestone]) return "cleared";
+  if (state.progress >= zone.milestone - 25) return "available";
+  return "locked";
+}
+
+function selectZone(idx) {
+  state.selectedZone = (state.selectedZone === idx) ? null : idx;
+  renderZones();
+}
+
+function renderZones() {
+  // Обновляем кружки
+  ZONES.forEach(z => {
+    const node = document.getElementById(`zone-${z.idx}`);
+    if (!node) return;
+    const st = getZoneState(z);
+    node.className = `zone-node ${st} ${state.selectedZone === z.idx ? "selected" : ""}`;
+  });
+
+  // Карточка выбранной зоны
+  const card = document.getElementById("zone-info-card");
+  if (state.selectedZone === null || state.selectedZone === undefined) {
+    card.innerHTML = "";
+    return;
+  }
+  const z  = ZONES[state.selectedZone];
+  const st = getZoneState(z);
+  const statusLabels = { locked:"Закрыта", available:"Доступна", active:"Идёт бой!", cleared:"Захвачена" };
+  const flavor = z.flavors[st];
+  card.innerHTML = `
+    <div class="zone-info">
+      <div class="zone-info-title">
+        <span>${z.icon}</span>
+        <span>${z.name}</span>
+        <span class="zone-info-status ${st}">${statusLabels[st]}</span>
+      </div>
+      <div class="zone-info-flavor">${flavor}</div>
+      <div class="zone-info-req">Порог прорыва: ${z.milestone}% прогресса</div>
+    </div>`;
+}
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+
+let state = {
+  heroes:     JSON.parse(JSON.stringify(HEROES)),
+  progress:   0,
+  defense:    120,   // крепость крепче — способности нужны
+  morale:     80,
+  resources:  10,
+  turn:       1,
+  actions:    0,
+  maxActions: 3,     // 3 действия в ход — больше простора
+  selected:   null,
+  scoutBonus: false,
+  events:     [],
+  pendingEnc: null,
+
+  selectedZone: null,
+
+  // Breakthrough tracking
+  breakthroughsDone: {},    // { 25: true, 50: true, ... }
+  pendingBreakthrough: null, // объект BREAKTHROUGHS если сейчас идёт прорыв
+  breakthroughHero: null,    // имя героя который ведёт прорыв
+
+  // Squad ability tracking
+  squadUsedThisTurn: {},    // { heroId_abilityId: true }
+  squadUsedEver:     {},    // { heroId_abilityId: true } — для способностей 1/сессию
+
+  // Active buffs from squad abilities
+  buff: {
+    diceBonus:    0,     // добавляется к броску d20
+    noEnc:        false, // следующее действие без энкаунтера
+    rerollPending:false, // Silvery Barbs: повторить последнее действие
+    nextHeroBonus:0,     // бонус следующему герою (Telepathic Bond)
+    lastAction:   null,  // для перебросков
+  },
+};
+
+// ─────────────────────────────────────────
+// DICE
+// ─────────────────────────────────────────
+
+function mod(v) { return v>=0 ? `+${v}` : `${v}`; }
+
+function getRoll() {
+  const input = document.getElementById("dice-input");
+  const v = parseInt(input.value);
+  if (!v || v < 1 || v > 20) return null;
+  return v;
+}
+
+function updateDicePreview() {
+  const input = document.getElementById("dice-input");
+  const totalEl = document.getElementById("dice-total");
+  const v = parseInt(input.value);
+
+  input.classList.remove("crit", "fumble");
+
+  if (!v || v < 1 || v > 20) {
+    totalEl.textContent = "Введи бросок, затем выбери действие";
+    return;
+  }
+
+  if (v === 20) { input.classList.add("crit");   totalEl.textContent = "🌟 Критический успех!"; }
+  else if (v === 1) { input.classList.add("fumble"); totalEl.textContent = "💀 Провал!"; }
+  else {
+    const hero = state.selected !== null ? state.heroes[state.selected] : null;
+    if (hero) {
+      // show total for each stat as hint
+      const hints = Object.entries({str:hero.str,dex:hero.dex,int:hero.int,wis:hero.wis,cha:hero.cha})
+        .map(([k,m]) => `${STAT_NAMES[k]}: ${v+m}`)
+        .join(" · ");
+      totalEl.textContent = `Бросок ${v} · ${hints}`;
+    } else {
+      totalEl.textContent = `Бросок: ${v}`;
+    }
+  }
+}
+
+// ─────────────────────────────────────────
+// LOG
+// ─────────────────────────────────────────
+
+function log(msg, cls="log-action") {
+  const el = document.getElementById("log");
+  const d  = document.createElement("div");
+  d.className = "log-entry";
+  d.innerHTML = `<span class="${cls}">${msg}</span>`;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+function logSep() { log("─────────────────────────────────","log-sep"); }
+
+// ─────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────
+
+function render() {
+  renderSquad();
+  renderBuffs();
+  renderZones();
+  // Top bar
+  const s = state;
+  document.getElementById("siege-progress-val").textContent = s.progress+"%";
+  document.getElementById("siege-bar").style.width           = Math.min(100,s.progress)+"%";
+  document.getElementById("defense-val").textContent         = s.defense;
+  document.getElementById("defense-bar").style.width         = Math.max(0,s.defense)+"%";
+  document.getElementById("morale-val").textContent          = s.morale;
+  document.getElementById("morale-bar").style.width          = Math.max(0,s.morale)+"%";
+  document.getElementById("turn-val").textContent            = `${s.turn}  /  ⚙${s.resources}`;
+  document.getElementById("res-bar").style.width             = (s.resources*10)+"%";
+
+  // Heroes
+  const hl = document.getElementById("heroes-list");
+  hl.innerHTML = s.heroes.map((h,i) => `
+    <div class="hero-card ${s.selected===i?"selected":""}" onclick="selectHero(${i})">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:1.4rem">${h.icon}</span>
+        <div>
+          <div class="hero-name">${h.name}</div>
+          <div class="hero-class">${h.class}</div>
+        </div>
+        ${s.selected===i ? '<span style="margin-left:auto;color:var(--gold2);font-size:0.7rem">▶ ВЫБРАН</span>' : ""}
+      </div>
+      <div class="hero-stats">
+        ${Object.entries(STAT_NAMES).map(([k,v])=>`<div class="stat-chip"><span>${v}</span><br><span>${mod(h[k])}</span></div>`).join("")}
+      </div>
+      <div class="hp-text"><span>КЗ ${h.hp}/${h.maxHp}</span><span>КБ ${h.ac}</span></div>
+      <div class="bar-wrap"><div class="bar-fill bar-red" style="width:${Math.max(0,(h.hp/h.maxHp)*100)}%"></div></div>
+      ${s.selected===i ? `
+      <div class="hp-edit">
+        <button class="hp-adj" onclick="event.stopPropagation();adjustHp(${i},-10)">−10</button>
+        <button class="hp-adj" onclick="event.stopPropagation();adjustHp(${i},-5)">−5</button>
+        <button class="hp-adj" onclick="event.stopPropagation();adjustHp(${i},-1)">−1</button>
+        <input class="hp-val-input" type="number" value="${h.hp}" min="0" max="${h.maxHp}"
+          onclick="event.stopPropagation()"
+          onchange="event.stopPropagation();setHp(${i},this.value)"
+          oninput="event.stopPropagation()">
+        <button class="hp-adj" onclick="event.stopPropagation();adjustHp(${i},+1)">+1</button>
+        <button class="hp-adj" onclick="event.stopPropagation();adjustHp(${i},+5)">+5</button>
+        <button class="hp-adj full" onclick="event.stopPropagation();setHp(${i},${h.maxHp})">Full</button>
+      </div>` : ""}
+    </div>`).join("");
+
+  // Resources
+  document.getElementById("resources-list").innerHTML = `
+    <div class="res-row"><span class="res-label">⚙ Осадные ресурсы</span><span class="res-val">${s.resources}</span></div>
+    <div class="res-row"><span class="res-label">Действий в ход</span><span class="res-val">${s.maxActions}</span></div>
+    <div class="res-row"><span class="res-label">Осталось</span><span class="res-val">${s.maxActions-s.actions}</span></div>`;
+
+  // Phase dots
+  const dots = document.getElementById("phase-dots");
+  dots.innerHTML = "";
+  for (let i=0;i<s.maxActions;i++) {
+    const cls = i<s.actions?"done": i===s.actions?"current":"";
+    dots.innerHTML += `<div class="phase-dot ${cls}"></div>`;
+  }
+
+  // Actions
+  const grid = document.getElementById("actions-grid");
+  const hero = s.selected!==null ? s.heroes[s.selected] : null;
+  const canAct = hero && s.actions < s.maxActions && !s.pendingEnc;
+  grid.innerHTML = SIEGE_ACTIONS.map(a => {
+    const ok       = canAct && s.resources >= a.cost;
+    const statMod  = hero ? hero[a.statKey] : 0;
+    const costTxt  = a.cost>0 ? `⚙ Ресурсы: ${a.cost}` : "⚙ Бесплатно";
+    return `<button class="action-btn" onclick="doAction('${a.id}')" ${ok?"":"disabled"}>
+      <div style="display:flex;align-items:center;gap:6px"><span>${a.icon}</span><span class="action-name">${a.name}</span></div>
+      <div class="action-stat">${STAT_NAMES[a.statKey]} · КС ${a.dc}${hero?` · ${mod(statMod)}`:""}</div>
+      <div class="action-desc">${a.desc}</div>
+      <div class="action-cost">${costTxt}</div>
+    </button>`;
+  }).join("");
+
+  // Turn info
+  document.getElementById("turn-info").textContent =
+    s.pendingEnc ? "⚠ Ожидание исхода боя в Foundry..." : `Ход ${s.turn} · Действий осталось: ${s.maxActions-s.actions}`;
+  document.getElementById("end-turn-btn").disabled = !!s.pendingEnc;
+
+  // City info
+  const defLabel = s.defense>70?"Неприступна": s.defense>40?"Ослаблена": s.defense>15?"Рушится":"На грани падения";
+  document.getElementById("city-info").innerHTML = `
+    <div class="res-row"><span class="res-label">Состояние</span><span class="res-val">${defLabel}</span></div>
+    <div class="res-row"><span class="res-label">Гарнизон</span><span class="res-val">${s.defense>0?Math.ceil(s.defense/10)+" отрядов":"Разбит"}</span></div>
+    <div class="res-row"><span class="res-label">Мораль стражи</span><span class="res-val">${s.defense>50?"Высокая":s.defense>25?"Шатается":"Подавлена"}</span></div>
+    ${s.scoutBonus?'<div class="res-row" style="color:var(--green2)"><span>🔭 Разведка</span><span>+3 к броскам</span></div>':""}`;
+
+  // Events
+  const evEl = document.getElementById("events-list");
+  evEl.innerHTML = s.events.length
+    ? s.events.slice(-5).map(e=>`<div class="event-item ${e.type}">${e.text}</div>`).join("")
+    : '<div style="color:#5a4030;font-size:0.78rem;font-style:italic">Тихо пока...</div>';
+
+  // Objectives
+  document.getElementById("objectives-list").innerHTML = OBJECTIVES.map(o=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #1a1208">
+      <span style="color:${o.done?"var(--green2)":"#5a4030"}">${o.done?"✓":"○"}</span>
+      <span style="color:${o.done?"var(--text2)":"#7a6040"};font-size:0.78rem">${o.text}</span>
+    </div>`).join("");
+}
+
+// ─────────────────────────────────────────
+// HP EDITING
+// ─────────────────────────────────────────
+
+function adjustHp(heroIdx, delta) {
+  const h = state.heroes[heroIdx];
+  h.hp = Math.max(0, Math.min(h.maxHp, h.hp + delta));
+  render();
+}
+
+function setHp(heroIdx, val) {
+  const h = state.heroes[heroIdx];
+  const n = parseInt(val);
+  if (!isNaN(n)) h.hp = Math.max(0, Math.min(h.maxHp, n));
+  render();
+}
+
+// ─────────────────────────────────────────
+// HERO SELECT
+// ─────────────────────────────────────────
+
+function selectHero(i) {
+  if (state.pendingEnc) return;
+  state.selected = i;
+  render();
+  updateDicePreview();
+}
+
+// ─────────────────────────────────────────
+// SQUAD ABILITIES
+// ─────────────────────────────────────────
+
+function renderSquad() {
+  const sec   = document.getElementById("squad-section");
+  const hero  = state.selected !== null ? state.heroes[state.selected] : null;
+  const hDef  = hero ? HEROES.find(h => h.id === hero.id) : null;
+
+  if (!hDef || !hDef.abilities) { sec.style.display = "none"; return; }
+
+  sec.style.display = "block";
+  document.getElementById("squad-icon").textContent = hDef.squad.icon;
+  document.getElementById("squad-name").textContent = hDef.squad.name;
+
+  const canUse = state.actions < state.maxActions && !state.pendingEnc;
+
+  document.getElementById("squad-abilities").innerHTML = hDef.abilities.map(ab => {
+    const key  = `${hero.id}_${ab.id}`;
+    const used = !!state.squadUsedThisTurn[key];
+    return `<button class="squad-btn ${used ? "used" : ""}"
+        onclick="useSquadAbility(${hero.id},'${ab.id}')"
+        ${used || !canUse ? "disabled" : ""}>
+      <span class="sb-icon">${ab.icon}</span>
+      <span class="sb-name">${ab.name}</span>
+      <span class="sb-eng">${ab.eng}</span>
+      <span class="sb-desc">${ab.desc}</span>
+      ${used ? '<span class="sb-used">✓ Использована</span>' : ""}
+    </button>`;
+  }).join("");
+}
+
+function renderBuffs() {
+  const b   = state.buff;
+  const el  = document.getElementById("active-buffs");
+  const chips = [];
+  if (b.diceBonus > 0)      chips.push(`+${b.diceBonus} к броску`);
+  if (b.noEnc)              chips.push(`🛡 Нет энкаунтера`);
+  if (b.rerollPending)      chips.push(`✨ Перебросок готов`);
+  if (b.nextHeroBonus > 0)  chips.push(`🔗 Следующий герой +${b.nextHeroBonus}`);
+  el.innerHTML = chips.map(c => `<span class="buff-chip">${c}</span>`).join("");
+}
+
+function useSquadAbility(heroId, abilityId) {
+  if (state.pendingEnc) return;
+  const key   = `${heroId}_${abilityId}`;
+  if (state.squadUsedThisTurn[key]) return;
+
+  const hDef  = HEROES.find(h => h.id === heroId);
+  const ab    = hDef.abilities.find(a => a.id === abilityId);
+
+  state.squadUsedThisTurn[key] = true;
+
+  logSep();
+  log(`${ab.icon} <b>${hDef.squad.name}</b> — <i>${ab.name}</i> (${ab.eng})`, "log-event");
+
+  switch (ab.effect) {
+    case "diceBonus":
+      state.buff.diceBonus += ab.value;
+      log(`✨ Бонус +${ab.value} к следующему осадному броску активирован`, "log-success");
+      break;
+
+    case "defDmg":
+      state.defense = Math.max(0, state.defense - ab.value);
+      log(`💥 Оборона города снижена на ${ab.value}`, "log-success");
+      state.events.push({ text:`${hDef.squad.name}: ${ab.name} — оборона −${ab.value}`, type:"good" });
+      break;
+
+    case "morale":
+      state.morale = Math.min(100, state.morale + ab.value);
+      log(`🔱 Мораль отряда +${ab.value}`, "log-success");
+      break;
+
+    case "darknessCombo":
+      state.defense  = Math.max(0, state.defense - 8);
+      state.buff.noEnc = true;
+      log(`🌑 Тьма окутала врагов. Оборона −8. Энкаунтер в этот ход невозможен.`, "log-success");
+      state.events.push({ text:"Тифлинги: Тьма — враги ослеплены", type:"good" });
+      break;
+
+    case "freeProg": {
+      const prevProg = state.progress;
+      state.progress = Math.min(100, state.progress + ab.value);
+      log(`💀 Армия мёртвых штурмует стены! Прогресс осады +${ab.value}%`, "log-success");
+      state.events.push({ text:`${hDef.squad.name}: ${ab.name} — прогресс +${ab.value}%`, type:"good" });
+      checkObjectives();
+      checkBreakthroughs(prevProg);
+      break;
+    }
+
+    case "noEnc":
+      state.buff.noEnc = true;
+      log(`🕯 Поле боя освещено. В этот ход энкаунтеры невозможны.`, "log-success");
+      break;
+
+    case "reroll":
+      state.buff.rerollPending = true;
+      log(`✨ Серебряные осколки готовы! Следующий провал можно перебросить.`, "log-success");
+      break;
+
+    case "nextBonus":
+      state.buff.nextHeroBonus += ab.value;
+      log(`🔗 Телепатическая связь: следующий герой получает +${ab.value} к броску.`, "log-success");
+      break;
+  }
+
+  renderSquad();
+  renderBuffs();
+  render();
+  checkEnd();
+}
+
+// ─────────────────────────────────────────
+// SIEGE ACTIONS
+// ─────────────────────────────────────────
+
+function doAction(id) {
+  if (state.pendingEnc) return;
+  const a    = SIEGE_ACTIONS.find(x=>x.id===id);
+  const hero = state.heroes[state.selected];
+  if (!hero || state.actions >= state.maxActions || state.resources < a.cost) return;
+
+  const raw = getRoll();
+  if (raw === null) {
+    log("⚠ Введи значение кубика d20!", "log-fail");
+    document.getElementById("dice-input").focus();
+    return;
+  }
+
+  state.resources -= a.cost;
+  state.actions++;
+
+  // Применяем баффы к броску
+  const squadBonus = state.buff.diceBonus + state.buff.nextHeroBonus;
+  const bonus  = hero[a.statKey] + (state.scoutBonus ? 3 : 0) + squadBonus;
+  const total  = raw + bonus;
+
+  // Сбрасываем разовые баффы
+  state.buff.diceBonus    = 0;
+  state.buff.nextHeroBonus = 0;
+
+  // Сбрасываем поле после броска
+  const diceInput = document.getElementById("dice-input");
+  diceInput.value = "";
+  diceInput.classList.remove("crit","fumble");
+  document.getElementById("dice-total").textContent = "Введи бросок, затем выбери действие";
+  const isCrit = raw === 20;
+  const isFumb = raw === 1;
+  const ok     = isCrit || (!isFumb && total >= a.dc);
+
+  logSep();
+  log(`${a.icon} <b>${hero.name}</b> — <i>${a.name}</i>`, "log-action");
+
+  const rollCls = isCrit?"log-crit": isFumb?"log-fumble":"log-roll";
+  const label   = isCrit?"КРИТИЧЕСКИЙ УСПЕХ!": isFumb?"ПРОВАЛ!": ok?"Успех":"Неудача";
+  const bonusStr = squadBonus > 0
+    ? `${mod(hero[a.statKey])} +${squadBonus}(отряд)`
+    : mod(bonus);
+  log(`🎲 d20: ${raw} ${bonusStr} = ${total} (КС ${a.dc}) — ${label}`, rollCls);
+
+  state.scoutBonus = false;
+
+  if (a.isHeal) {
+    if (ok) {
+      const amt = isCrit ? 14 : 8;
+      state.heroes.forEach(h => { if(h.hp>0) h.hp=Math.min(h.maxHp,h.hp+amt); });
+      log(`💊 Все герои восстановили ${amt} КЗ`, "log-success");
+    } else {
+      log("Лечение не принесло результата", "log-fail");
+    }
+  } else if (a.isScout) {
+    if (ok) {
+      state.scoutBonus = true;
+      log("🔭 Разведка успешна! +3 к следующей проверке", "log-success");
+      state.events.push({ text:"Разведка выявила слабое место", type:"good" });
+    } else {
+      log("Разведчик вернулся ни с чем", "log-fail");
+    }
+  } else if (ok) {
+    const prog = isCrit ? Math.floor(a.progSuccess*1.5) : a.progSuccess;
+    const def  = isCrit ? Math.floor(a.defSuccess*1.5)  : a.defSuccess;
+    const prevProg = state.progress;
+    state.progress = Math.min(100, state.progress + prog);
+    state.defense  = Math.max(0,   state.defense  - def);
+    if (a.moraleGain) state.morale = Math.min(100, state.morale + a.moraleGain);
+    log(`✅ Прогресс +${prog}% · Оборона −${def}`, "log-success");
+    state.events.push({ text:`${a.name}: удача! +${prog}%`, type:"good" });
+    checkBreakthroughs(prevProg);
+  } else {
+    state.progress = Math.min(100, state.progress + a.progFail);
+    state.defense  = Math.max(0,   state.defense  - a.defFail);
+    const ml = a.moraleCost || 3;
+    state.morale = Math.max(0, state.morale - ml);
+    log(`❌ Провал. Мораль −${ml}${a.progFail>0?` · Прогресс +${a.progFail}%`:""}`, "log-fail");
+    state.events.push({ text:`${a.name}: провал`, type:"danger" });
+  }
+
+  // Silvery Barbs: перебросок при провале
+  if (!ok && !isCrit && state.buff.rerollPending) {
+    state.buff.rerollPending = false;
+    state.buff.lastAction = id;
+    log(`✨ Серебряные осколки! Введи новый бросок и нажми действие повторно.`, "log-crit");
+    // Возвращаем ресурсы и действие обратно для перебросков
+    state.resources += a.cost;
+    state.actions--;
+    renderBuffs();
+    render();
+    return;
+  }
+
+  checkObjectives();
+
+  const encBlocked = state.buff.noEnc;
+  if (encBlocked) { state.buff.noEnc = false; }
+
+  if (!encBlocked && a.encChance && Math.random() < a.encChance) {
+    setTimeout(() => triggerEncounter(a.encType || "sortie"), 300);
+  }
+
+  render();
+  checkEnd();
+}
+
+// ─────────────────────────────────────────
+// EVENT TOAST
+// ─────────────────────────────────────────
+
+let _pendingEncAfterToast = null;
+
+function showEventToast(ev, turn) {
+  const card   = document.getElementById("event-card");
+  const header = document.getElementById("ev-header");
+
+  // Убираем старые классы типа
+  card.className   = `ev-${ev.type}`;
+  header.className = `ev-header ev-${ev.type}`;
+
+  document.getElementById("ev-icon").textContent    = ev.icon;
+  document.getElementById("ev-turn-label").textContent = `Ход ${turn} — Событие`;
+  document.getElementById("ev-title").textContent   = ev.title;
+  document.getElementById("ev-flavor").textContent  = ev.flavor;
+  document.getElementById("ev-effect").textContent  = ev.effect;
+
+  document.getElementById("event-toast").classList.add("active");
+}
+
+function dismissEventToast() {
+  document.getElementById("event-toast").classList.remove("active");
+  // Если событие породило энкаунтер — показываем его после закрытия тоста
+  if (_pendingEncAfterToast) {
+    const type = _pendingEncAfterToast;
+    _pendingEncAfterToast = null;
+    setTimeout(() => triggerEncounter(type), 200);
+  }
+  render();
+  checkEnd();
+}
+
+// ─────────────────────────────────────────
+// END TURN
+// ─────────────────────────────────────────
+
+function endTurn() {
+  if (state.pendingEnc) return;
+
+  state.turn++;
+  state.actions   = 0;
+  state.resources = Math.min(12, state.resources + 4);
+  state.squadUsedThisTurn = {};
+  state.buff.noEnc        = false;
+
+  if (state.defense > 0) {
+    const regen = Math.floor(state.defense * 0.02);
+    if (regen > 0) {
+      state.defense = Math.min(150, state.defense + regen);
+      log(`🏰 Защитники укрепились (+${regen} к обороне)`, "log-event");
+    }
+  }
+
+  if (state.progress < 30) {
+    state.morale = Math.max(0, state.morale - 5);
+    log("😟 Затяжная осада подрывает мораль (−5)", "log-event");
+  }
+
+  logSep();
+  log(`📅 Ход ${state.turn}. Ресурсы пополнены.`, "log-event");
+
+  // Гарантированное событие каждый ход
+  const ev = TURN_EVENTS[Math.floor(Math.random() * TURN_EVENTS.length)];
+  log(`${ev.icon} СОБЫТИЕ: ${ev.title} — ${ev.effect}`, "log-event");
+  state.events.push({ text: `${ev.icon} ${ev.title}: ${ev.effect}`, type: ev.type });
+
+  // Применяем эффект; если это энкаунтер — откладываем до закрытия тоста
+  if (ev.fn.length > 1) {
+    // fn принимает (s, enc) — событие с энкаунтером
+    ev.fn(state, type => { _pendingEncAfterToast = type; });
+  } else {
+    ev.fn(state);
+  }
+
+  showEventToast(ev, state.turn);
+  render();
+}
+
+// ─────────────────────────────────────────
+// ENCOUNTER (карточка → Foundry → исход)
+// ─────────────────────────────────────────
+
+function triggerEncounter(type) {
+  const pool = ENCOUNTERS[type] || ENCOUNTERS.sortie;
+  const enc  = pool[Math.floor(Math.random()*pool.length)];
+  state.pendingEnc = enc;
+
+  log(`⚔ ЭНКАУНТЕР: ${enc.title} — проведи бой в Foundry`, "log-encounter");
+
+  document.getElementById("enc-title").textContent = `⚔ ${enc.title}`;
+  document.getElementById("enc-flavor").textContent = enc.flavor;
+  document.getElementById("enc-enemies").innerHTML = enc.enemies.map(e=>`
+    <div class="enc-enemy-row">
+      <span class="ee-icon">${e.icon}</span>
+    </div>`).join("");
+
+  document.getElementById("enc-notify").classList.add("active");
+  render();
+}
+
+function resolveEncounter(victory) {
+  const enc = state.pendingEnc;
+  state.pendingEnc = null;
+  document.getElementById("enc-notify").classList.remove("active");
+
+  if (victory) {
+    if (enc.defWin>0)   { state.defense  = Math.max(0, state.defense  - enc.defWin); }
+    if (enc.moraleWin>0){ state.morale   = Math.min(100, state.morale + enc.moraleWin); }
+    log(`✅ Энкаунтер «${enc.title}» — победа! Оборона −${enc.defWin}, Мораль +${enc.moraleWin}`, "log-success");
+    state.events.push({ text:`Бой "${enc.title}" — победа!`, type:"good" });
+  } else {
+    state.morale = Math.max(0, state.morale - enc.moraleLose);
+    log(`💀 Энкаунтер «${enc.title}» — поражение. Мораль −${enc.moraleLose}`, "log-fail");
+    state.events.push({ text:`Бой "${enc.title}" — поражение`, type:"danger" });
+  }
+
+  render();
+  checkEnd();
+}
+
+// ─────────────────────────────────────────
+// OBJECTIVES & END
+// ─────────────────────────────────────────
+
+function checkObjectives() {
+  OBJECTIVES.forEach(o => {
+    if (!o.done && state.progress >= o.req) {
+      o.done = true;
+      log(`🏆 ЦЕЛЬ: ${o.text}!`, "log-crit");
+      state.events.push({ text:`✓ ${o.text}`, type:"good" });
+    }
+  });
+}
+
+function checkBreakthroughs(prevProgress) {
+  const hero = state.selected !== null ? state.heroes[state.selected] : null;
+  for (const bt of BREAKTHROUGHS) {
+    if (!state.breakthroughsDone[bt.milestone]
+        && prevProgress < bt.milestone
+        && state.progress >= bt.milestone) {
+      state.breakthroughsDone[bt.milestone] = true;
+      const heroName = hero ? hero.name : "Отряд";
+      setTimeout(() => triggerBreakthrough(bt, heroName), 400);
+      break; // по одному прорыву за раз
+    }
+  }
+}
+
+function triggerBreakthrough(bt, heroName) {
+  state.pendingEnc = bt;
+  state.pendingBreakthrough = bt;
+  state.breakthroughHero = heroName;
+
+  log(`${bt.icon} ПРОРЫВ — ${heroName} врывается в «${bt.location}»!`, "log-encounter");
+
+  // Заголовок карточки
+  document.getElementById("enc-title").innerHTML =
+    `<div class="breakthrough-badge">⚔ Ключевой прорыв</div><br>${bt.icon} ${bt.location}`;
+  document.getElementById("enc-flavor").innerHTML =
+    `<b style="color:var(--gold2)">${heroName}</b> ведёт отряд вперёд.<br><br>${bt.flavor}`;
+  document.getElementById("enc-note").textContent =
+    "Проведи этот бой в Foundry. Это ключевой момент осады — результат меняет ход кампании.";
+  document.getElementById("enc-enemies").innerHTML = bt.enemies.map(e=>`
+    <div class="enc-enemy-row">
+      <span class="ee-icon">${e.icon}</span>
+    </div>`).join("");
+
+  const card = document.getElementById("enc-card");
+  card.classList.add("breakthrough");
+
+  document.getElementById("enc-notify").classList.add("active");
+  render();
+}
+
+function resolveBreakthrough(victory) {
+  const bt = state.pendingBreakthrough;
+  state.pendingEnc        = null;
+  state.pendingBreakthrough = null;
+  state.breakthroughHero  = null;
+  document.getElementById("enc-notify").classList.remove("active");
+  document.getElementById("enc-card").classList.remove("breakthrough");
+
+  if (victory) {
+    state.defense  = Math.max(0, state.defense  - bt.defWin);
+    state.morale   = Math.min(100, state.morale + bt.moraleWin);
+    log(`✅ ПРОРЫВ «${bt.location}» — победа! Оборона −${bt.defWin}, Мораль +${bt.moraleWin}`, "log-crit");
+    log(`🏆 ${bt.bonusText}`, "log-success");
+    state.events.push({ text:`✓ Прорыв: ${bt.location}`, type:"good" });
+    if (bt.isFinal) {
+      showGameOver(true, "ЖЕЛЕЗНОДОЛ ПАЛЕН!", bt.bonusText);
+      return;
+    }
+  } else {
+    state.morale = Math.max(0, state.morale - bt.moraleLose);
+    log(`💀 ПРОРЫВ «${bt.location}» — поражение. Мораль −${bt.moraleLose}`, "log-fail");
+    state.events.push({ text:`✗ Прорыв: ${bt.location} — отброшены`, type:"danger" });
+    // прорыв не перепройдён — milestone остаётся закрытым
+  }
+
+  render();
+  checkEnd();
+}
+
+function checkEnd() {
+  if (state.progress >= 100 || state.defense <= 0) {
+    showGameOver(true, "КРЕПОСТЬ ПАЛА!", "Железнодол сдался. Осада завершена победой!");
+  } else if (state.morale <= 0) {
+    showGameOver(false, "ОТСТУПЛЕНИЕ", "Мораль отряда рухнула. Осада провалена.");
+  }
+}
+
+function showGameOver(ok, title, text) {
+  document.getElementById("go-title").textContent = title;
+  document.getElementById("go-title").style.color = ok ? "var(--gold2)" : "var(--red2)";
+  document.getElementById("go-text").textContent  = text;
+  document.getElementById("game-over").classList.add("active");
+}
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+
+log("⚔ Кампания начата. Железнодол перед вами.", "log-event");
+log("Выбери героя слева, затем действие.", "log-action");
+state.events.push({ text:"Осада началась. Войска ждут приказа.", type:"neutral" });
+render();
+</script>
+</body>
+</html>
